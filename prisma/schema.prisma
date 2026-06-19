@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Shopify session storage (required by @shopify/shopify-app-session-storage-prisma)
+model Session {
+  id          String    @id
+  shop        String
+  state       String
+  isOnline    Boolean   @default(false)
+  scope       String?
+  expires     DateTime?
+  accessToken String
+  userId      BigInt?
+  firstName   String?
+  lastName    String?
+  email       String?
+  accountOwner Boolean  @default(false)
+  locale      String?
+  collaborator Boolean? @default(false)
+  emailVerified Boolean? @default(false)
+}
+
+// ─── Customer & B2B ───────────────────────────────────────────────────────────
+
+model Customer {
+  id                 String              @id @default(cuid())
+  shopifyCustomerId  String?             @unique
+  shopifyCompanyId   String?             @unique // Shopify Plus B2B Company ID
+  name               String
+  email              String
+  phone              String?
+  type               CustomerType        @default(RETAIL)
+  notes              String?
+  deliveryPreference String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  priceLists         CustomerPriceList[]
+  orders             WeightOrder[]
+}
+
+enum CustomerType {
+  RETAIL
+  RESTAURANT
+}
+
+model CustomerPriceList {
+  id               String   @id @default(cuid())
+  customerId       String
+  productShopifyId String
+  variantShopifyId String?
+  productName      String
+  pricePerUnit     Decimal
+  unit             WeightUnit @default(LB)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  customer         Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, variantShopifyId])
+}
+
+// ─── Product Price Configuration ─────────────────────────────────────────────
+
+model ProductPriceConfig {
+  id               String     @id @default(cuid())
+  productShopifyId String
+  variantShopifyId String     @unique
+  productName      String
+  variantName      String?
+  pricePerUnit     Decimal
+  unit             WeightUnit @default(LB)
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+enum WeightUnit {
+  LB
+  OZ
+  KG
+  G
+}
+
+// ─── Orders ───────────────────────────────────────────────────────────────────
+
+model WeightOrder {
+  id                  String          @id @default(cuid())
+  shopifyDraftOrderId String?         @unique
+  shopifyOrderId      String?         @unique
+  shopifyOrderNumber  String?
+  customerId          String?
+  invoiceNumber       String?         @unique
+  status              OrderStatus     @default(DRAFT)
+  channel             OrderChannel    @default(ADMIN)
+  subtotal            Decimal         @default(0)
+  taxRate             Decimal         @default(0)
+  taxAmount           Decimal         @default(0)
+  total               Decimal         @default(0)
+  notes               String?
+  invoiceSentAt       DateTime?
+  invoiceSentByEmail  String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  customer            Customer?       @relation(fields: [customerId], references: [id])
+  lineItems           WeightLineItem[]
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  INVOICE_SENT
+  PAID
+  CANCELLED
+}
+
+enum OrderChannel {
+  ADMIN    // B2B via admin panel
+  POS      // Retail via Shopify POS
+}
+
+model WeightLineItem {
+  id               String     @id @default(cuid())
+  orderId          String
+  productShopifyId String
+  variantShopifyId String?
+  productName      String
+  variantName      String?
+  weight           Decimal
+  weightUnit       WeightUnit @default(LB)
+  pricePerUnit     Decimal
+  total            Decimal
+  createdAt        DateTime   @default(now())
+  order            WeightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ─── Gmail OAuth per Staff User ───────────────────────────────────────────────
+
+model StaffGmailAccount {
+  id             String   @id @default(cuid())
+  shopifyStaffId String?
+  displayName    String?
+  email          String   @unique
+  accessToken    String   // AES-256 encrypted
+  refreshToken   String   // AES-256 encrypted
+  expiresAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// ─── Invoice Template Settings ────────────────────────────────────────────────
+
+model InvoiceSettings {
+  id                  String   @id @default(cuid())
+  shop                String   @unique // Shopify shop domain
+  businessName        String   @default("")
+  businessAddress     String   @default("")
+  businessPhone       String   @default("")
+  businessWebsite     String   @default("")
+  logoUrl             String   @default("")
+  accentColor         String   @default("#1a1a2e")
+  invoicePrefix       String   @default("INV-")
+  nextInvoiceNumber   Int      @default(1000)
+  defaultPaymentTerms String   @default("Due on receipt")
+  footerNote          String   @default("")
+  showTax             Boolean  @default(true)
+  showWeightUnit      Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}

@@ -1,0 +1,28 @@
+name = "Bonafide Shopify"
+client_id = "YOUR_CLIENT_ID_HERE"
+application_url = "https://TUNNEL_URL"
+embedded = true
+
+[access_scopes]
+# See https://shopify.dev/docs/api/usage/access-scopes
+scopes = "read_orders,write_orders,read_draft_orders,write_draft_orders,read_products,write_products,read_customers,write_customers,read_price_rules,write_price_rules"
+
+[auth]
+redirect_urls = [
+  "https://TUNNEL_URL/auth/callback",
+  "https://TUNNEL_URL/auth/shopify/callback"
+]
+
+[webhooks]
+api_version = "2025-04"
+
+  [[webhooks.subscriptions]]
+  topics = ["orders/paid", "orders/cancelled", "app/uninstalled"]
+  uri = "/webhooks"
+
+[pos]
+embedded = false
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = ""
