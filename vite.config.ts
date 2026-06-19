@@ -33,6 +33,18 @@ export default defineConfig({
   build: {
     assetsInlineLimit: 0,
   },
+  ssr: {
+    noExternal: [
+      "@react-pdf/renderer",
+      "@react-pdf/font",
+      "@react-pdf/layout",
+      "@react-pdf/render",
+      "@react-pdf/fns",
+      "@react-pdf/pdfkit",
+      "@react-pdf/primitives",
+      "@react-pdf/reconciler",
+    ],
+  },
   optimizeDeps: {
     include: ["react", "react-dom"],
   },

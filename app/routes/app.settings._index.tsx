@@ -246,7 +246,7 @@ export default function SettingsIndex() {
 
                 <Button
                   url={`/auth/google?shop=${shop}`}
-                  variant="secondary"
+                  external
                 >
                   + Connect Gmail Account
                 </Button>
