@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
 import { json, redirect } from "@remix-run/node";
-import { useActionData, useLoaderData, useSubmit } from "@remix-run/react";
+import { useActionData, useLoaderData, useRouteError, useSubmit } from "@remix-run/react";
 import {
   Badge,
   Banner,
@@ -125,6 +125,14 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     return redirect("/app/orders");
   }
 
+  if (intent === "mark-paid") {
+    await prisma.weightOrder.update({
+      where: { id: orderId },
+      data: { status: "PAID" },
+    });
+    return redirect(`/app/orders/${orderId}`);
+  }
+
   return json({ error: "Unknown intent" }, { status: 400 });
 };
 
@@ -152,10 +160,9 @@ export default function OrderDetail() {
   const fmt = (s: string) =>
     parseFloat(s).toLocaleString("en-US", { style: "currency", currency: "USD" });
 
-  const handleConfirm = () =>
-    submit({ intent: "confirm" }, { method: "post" });
-  const handleCancel = () =>
-    submit({ intent: "cancel" }, { method: "post" });
+  const handleConfirm = () => submit({ intent: "confirm" }, { method: "post" });
+  const handleCancel = () => submit({ intent: "cancel" }, { method: "post" });
+  const handleMarkPaid = () => submit({ intent: "mark-paid" }, { method: "post" });
 
   return (
     <Page
@@ -380,9 +387,13 @@ export default function OrderDetail() {
                       </p>
                     </Banner>
                     <Button
-                      url={`/app/invoices/${order.id}`}
+                      variant="primary"
+                      onClick={handleMarkPaid}
                       fullWidth
                     >
+                      Mark as Paid
+                    </Button>
+                    <Button url={`/app/invoices/${order.id}`} fullWidth>
                       Resend Invoice
                     </Button>
                   </BlockStack>
@@ -424,3 +435,14 @@ const tdStyle: React.CSSProperties = {
   padding: "10px 12px",
   verticalAlign: "middle",
 };
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  return (
+    <div style={{ padding: "20px" }}>
+      <h2>Something went wrong loading this order.</h2>
+      <pre style={{ fontSize: "12px", color: "#bf0711" }}>{String(error)}</pre>
+      <a href="/app/orders">Back to orders</a>
+    </div>
+  );
+}

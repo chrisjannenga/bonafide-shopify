@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from "@remix-run/node";
 import { json } from "@remix-run/node";
-import { Form, useLoaderData } from "@remix-run/react";
+import { Form, useLoaderData, useRouteError } from "@remix-run/react";
 import {
   BlockStack,
   Button,
@@ -244,5 +244,16 @@ export default function Analytics() {
         </Layout.Section>
       </Layout>
     </Page>
+  );
+}
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  return (
+    <div style={{ padding: "20px" }}>
+      <h2>Something went wrong loading analytics.</h2>
+      <pre style={{ fontSize: "12px", color: "#bf0711" }}>{String(error)}</pre>
+      <a href="/app">Back to dashboard</a>
+    </div>
   );
 }

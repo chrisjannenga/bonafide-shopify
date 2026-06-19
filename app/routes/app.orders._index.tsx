@@ -4,6 +4,7 @@ import {
   useFetcher,
   useLoaderData,
   useNavigate,
+  useRouteError,
   useSearchParams,
 } from "@remix-run/react";
 import {
@@ -415,5 +416,16 @@ export default function OrdersIndex() {
         </Modal.Section>
       </Modal>
     </Page>
+  );
+}
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  return (
+    <div style={{ padding: "20px" }}>
+      <h2>Something went wrong loading orders.</h2>
+      <pre style={{ fontSize: "12px", color: "#bf0711" }}>{String(error)}</pre>
+      <a href="/app/orders">Reload</a>
+    </div>
   );
 }
