@@ -332,6 +332,12 @@ export default function OrderDetail() {
                       Confirm Order
                     </Button>
                     <Button
+                      url={`/app/orders/${order.id}/edit`}
+                      fullWidth
+                    >
+                      Edit Order
+                    </Button>
+                    <Button
                       tone="critical"
                       variant="plain"
                       onClick={handleCancel}
