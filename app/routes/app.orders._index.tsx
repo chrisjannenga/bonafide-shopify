@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from "@remix-run/node";
 import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData, useNavigate } from "@remix-run/react";
 import {
   Badge,
   BlockStack,
@@ -37,11 +37,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function OrdersIndex() {
   const { orders } = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
 
   const rowMarkup = orders.map((order, index) => {
     const badge = STATUS_BADGE[order.status as OrderStatus];
     return (
-      <IndexTable.Row id={order.id} key={order.id} position={index}>
+      <IndexTable.Row
+        id={order.id}
+        key={order.id}
+        position={index}
+        onClick={() => navigate(`/app/orders/${order.id}`)}
+      >
         <IndexTable.Cell>
           <Text as="span" variant="bodyMd" fontWeight="bold">
             {order.invoiceNumber || order.id.slice(-6).toUpperCase()}
