@@ -29,6 +29,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import type { CustomerSearchResult } from "./api.customers-search";
+import type { CustomerPriceOverride } from "./api.customer-profile";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -266,6 +267,12 @@ export default function NewOrder() {
   const [customerInput, setCustomerInput] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerSearchResult | null>(null);
   const customerFetcher = useFetcher<{ customers: CustomerSearchResult[] }>();
+  const profileFetcher = useFetcher<{ customerId: string | null; priceLists: CustomerPriceOverride[] }>();
+
+  // Customer price overrides keyed by variantShopifyId
+  const customerOverrides = Object.fromEntries(
+    (profileFetcher.data?.priceLists ?? []).map((pl) => [pl.variantShopifyId, pl])
+  );
 
   // Line items state
   const [lineItems, setLineItems] = useState<LineItemDraft[]>([]);
@@ -296,8 +303,12 @@ export default function NewOrder() {
       const c = JSON.parse(encodedValue) as CustomerSearchResult;
       setSelectedCustomer(c);
       setCustomerInput(`${c.displayName} (${c.email})`);
+      // Load customer price overrides
+      profileFetcher.load(
+        `/api/customer-profile?shopifyCustomerId=${encodeURIComponent(c.shopifyId)}`
+      );
     },
-    []
+    [profileFetcher]
   );
 
   const customerOptions = (customerFetcher.data?.customers ?? []).map((c) => ({
@@ -361,16 +372,18 @@ export default function NewOrder() {
     (clientId: string, variantShopifyId: string) => {
       const config = productConfigMap[variantShopifyId];
       if (!config) return;
+      // Customer-specific price takes precedence over the global product default
+      const override = customerOverrides[variantShopifyId];
       updateLineItem(clientId, {
         variantShopifyId,
         productShopifyId: config.productShopifyId,
         productName: config.productName,
         variantName: config.variantName ?? null,
-        pricePerUnit: config.pricePerUnit,
-        unit: config.unit as LineItemDraft["unit"],
+        pricePerUnit: override ? override.pricePerUnit : config.pricePerUnit,
+        unit: (override ? override.unit : config.unit) as LineItemDraft["unit"],
       });
     },
-    [productConfigMap, updateLineItem]
+    [productConfigMap, customerOverrides, updateLineItem]
   );
 
   // Computed totals
