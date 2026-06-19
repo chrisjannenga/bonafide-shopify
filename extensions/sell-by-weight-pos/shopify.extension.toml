@@ -1,0 +1,14 @@
+api_version = "2025-04"
+
+[[extensions]]
+name = "Sell by Weight"
+handle = "sell-by-weight-pos"
+type = "ui_extension"
+
+  [[extensions.targeting]]
+  module = "./src/Tile.tsx"
+  target = "pos.home.tile.render"
+
+  [[extensions.targeting]]
+  module = "./src/Modal.tsx"
+  target = "pos.home.modal.render"
